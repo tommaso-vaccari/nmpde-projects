@@ -41,3 +41,5 @@
 *.app
 
 /*build*/
+
+docs/out/

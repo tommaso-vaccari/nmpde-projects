@@ -1,0 +1,436 @@
+\documentclass[11pt,a4paper]{report}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{amsthm}
+\usepackage[margin=2.5cm]{geometry}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\GD}{\Gamma_D}
+\newcommand{\GN}{\Gamma_N}
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+\DeclareMathOperator{\divergence}{div}
+\newtheorem{theorem}{Theorem}[chapter]
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+\vspace*{\fill}
+{\Huge\bfseries Inverse problem for\\ the heat equation\par}
+\bigskip
+{\Large Numerical Methods for Partial Differential Equations\par}
+\medskip
+{\large MSc in High Performance Computing\par}
+\medskip
+{\large Academic Year 2026/2027\par}
+\vfill
+{\Large Tommaso Vaccari\\ Luca Viggiano\\ Tommaso Zanatta\par}
+\vspace*{\fill}
+\end{titlepage}
+
+\tableofcontents
+
+\chapter{Problem statement}
+
+\section{Forward problem}
+
+Let $\Omega=(0,1)^3$, with bottom face
+$\GD=\{x\in\partial\Omega:x_3=0\}$ and $\GN=\partial\Omega\setminus\GD$.
+For a fixed constant thermal diffusivity $\mu\in[\mu_{\min},\mu_{\max}]$,
+with $\mu>0$, and a prescribed constant temperature $u_D>0$, find the
+temperature $u(x,t;\mu)$ satisfying
+\begin{equation}
+\label{eq:forward}
+\begin{cases}
+\partial_t u-\mu\Delta u=0 & \text{in }\Omega\times(0,T],\\
+u=u_D & \text{on }\GD\times(0,T],\\
+\mu\nabla u\cdot\mathbf n=0 & \text{on }\GN\times(0,T],\\
+u(\cdot,0)=0 & \text{in }\Omega,
+\end{cases}
+\end{equation}
+where $\mathbf n$ is the outward unit normal.
+
+\section{Inverse problem}
+
+The goal is to recover the unknown diffusivity $\mu^*$ from noisy
+temperature measurements. At sensor locations $x_i$ in a measurement
+region $\omega\subset\overline\Omega$ and times $t_j=j\Delta t_s$, the
+measurements are $d_{ij}=u_h(x_i,t_j;\mu^*)+\eta_{ij}$, where $u_h$ is
+an accurate finite element solution and $\eta_{ij}$ is measurement noise.
+The project uses a neural network $u_{\mathrm{NN}}$ to approximate the
+parametric forward map and estimates $\mu^*$ by minimizing
+\[
+\sum_{i=1}^{N_s}\sum_{j=1}^{N_t}
+\bigl|d_{ij}-u_{\mathrm{NN}}(x_i,t_j;\mu)\bigr|^2
+\qquad\text{over }\mu\in[\mu_{\min},\mu_{\max}].
+\]
+
+\chapter{Theoretical formulation}
+
+\section{From the strong problem to the weak formulation}
+
+For a fixed $\mu$, write $u(x,t)\coloneqq u(x,t;\mu)$. We use
+$u\coloneqq u(x,t)$ for the temperature, which depends on space and time,
+and $v\coloneqq v(x)$ for the test function, which depends only on space.
+The derivative
+$\frac{\partial u}{\partial t}(x,t)$ is taken with $x$ and $\mu$ fixed.
+At a given time $t\in(0,T]$, multiply \eqref{eq:forward}'s heat equation
+by a spatial test function $v(x)$ and integrate over $\Omega$ to obtain
+\[
+\int_\Omega \frac{\partial u}{\partial t}\,v\dd x
+-\int_\Omega \mu\,\Delta u\,v\dd x=0.
+\]
+
+\noindent
+\fbox{\begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+\textbf{Remark.} The Laplacian is the divergence of the gradient,
+$\Delta u=\divergence(\nabla u)$.
+\end{minipage}}
+
+\begin{theorem}[Product rule for divergence]
+For a differentiable scalar function $v$ and a differentiable vector
+field $\mathbf q$,
+\[
+\divergence(v\mathbf q)
+=\nabla v\cdot\mathbf q+v\,\divergence\mathbf q.
+\]
+\end{theorem}
+
+\begin{theorem}[Divergence theorem]
+For a continuously differentiable vector field $\mathbf q$ on
+$\overline\Omega$,
+\[
+\int_\Omega \divergence\mathbf q\dd x
+=\int_{\partial\Omega}\mathbf q\cdot\mathbf n\dd s,
+\]
+where $\mathbf n$ is the outward unit normal.
+\end{theorem}
+
+Taking $\mathbf q=\nabla u$ in the product rule gives
+\[
+v\Delta u=\divergence(v\nabla u)-\nabla v\cdot\nabla u.
+\]
+Integrating over $\Omega$ and applying the divergence theorem to
+$v\nabla u$ gives Green's first identity. Since $\mu$ is constant, we
+can write it in the form
+\[
+-\int_\Omega \mu\,\Delta u\,v\dd x
+=\int_\Omega \mu\,\nabla u\cdot\nabla v\dd x
+-\int_{\partial\Omega}\mu\,(\nabla u\cdot\mathbf n)\,v\dd s.
+\]
+
+We now have the following system, with the boundary and initial
+conditions from \eqref{eq:forward}. The test space $\mathrm{V}$ will be
+defined below.
+\[
+\begin{cases}
+\displaystyle
+\int_\Omega \frac{\partial u}{\partial t}\,v\dd x
++\int_\Omega \mu\,\nabla u\cdot\nabla v\dd x
+-\int_{\partial\Omega}\mu\,(\nabla u\cdot\mathbf n)\,v\dd s=0,
+& t\in(0,T],\quad\forall v\in\mathrm{V},\\[6pt]
+u=u_D & \text{on }\GD\times(0,T],\\
+\mu\nabla u\cdot\mathbf n=0 & \text{on }\GN\times(0,T],\\
+u(\cdot,0)=0 & \text{in }\Omega.
+\end{cases}
+\]
+
+Since $\partial\Omega=\GD\cup\GN$, we split the boundary integral as
+\[
+\int_{\partial\Omega}\mu(\nabla u\cdot\mathbf n)v\dd s
+=\int_{\GD}\mu(\nabla u\cdot\mathbf n)v\dd s
++\int_{\GN}\mu(\nabla u\cdot\mathbf n)v\dd s.
+\]
+We require $v=0$ on $\GD$, so the first integral vanishes. On $\GN$,
+the homogeneous Neumann condition gives $\mu\nabla u\cdot\mathbf n=0$,
+so the second integral also vanishes. The system therefore reduces to
+\[
+\begin{cases}
+\displaystyle
+\int_\Omega \frac{\partial u}{\partial t}\,v\dd x
++\int_\Omega \mu\,\nabla u\cdot\nabla v\dd x=0,
+& t\in(0,T],\quad\forall v\in\mathrm{V},\\[6pt]
+u=u_D & \text{on }\GD\times(0,T],\\
+u(\cdot,0)=0 & \text{in }\Omega.
+\end{cases}
+\]
+
+The Sobolev space of functions with zero trace on $\GD$ is
+\[
+H^1_{\GD}(\Omega)\coloneqq
+\{v\in H^1(\Omega):v|_{\GD}=0\}.
+\]
+We take $\mathrm{V}\coloneqq H^1_{\GD}(\Omega)$ as the test space.
+Let $\varphi=u_D$ on $\GD$ and let $R\varphi\in H^1(\Omega)$ be a
+time-independent lifting with $(R\varphi)|_{\GD}=\varphi$. Set
+\[
+\mathring{u}\coloneqq u-R\varphi,
+\qquad \mathring{u}|_{\GD}=u_D-\varphi=0,
+\qquad u=\mathring{u}+R\varphi.
+\]
+Define the bilinear form
+\[
+a(z,v)\coloneqq\int_\Omega \mu\,\nabla z\cdot\nabla v\dd x.
+\]
+Substituting $u=\mathring{u}+R\varphi$ into the integral equation gives
+\[
+\int_\Omega \frac{\partial\mathring{u}}{\partial t}\,v\dd x
++a(\mathring{u},v)=-a(R\varphi,v).
+\]
+Since $u_D$ is constant, we can take $R\varphi(x)=u_D$ throughout
+$\Omega$. Then $a(R\varphi,v)=0$ and the initial condition becomes
+$\mathring{u}(\cdot,0)=-u_D$.
+
+The solution space is
+\[
+\mathcal{W}\coloneqq
+\{z\in L^2(0,T;\mathrm{V}):\partial_t z\in L^2(0,T;\mathrm{V}')\}.
+\]
+The final weak problem is to find the lifted temperature $\mathring{u}\in\mathcal{W}$
+such that, for almost every $t\in(0,T)$, $\mathring{u}(\cdot,t)\in
+H^1_{\GD}(\Omega)$ and
+\[
+\int_\Omega \frac{\partial\mathring{u}}{\partial t}\,v\dd x
++\underbrace{\int_\Omega \mu\,\nabla\mathring{u}\cdot\nabla v\dd x}
+_{a(\mathring{u},v)}=0
+\qquad\forall v\in\mathrm{V}=H^1_{\GD}(\Omega),
+\]
+with $\mathring{u}(\cdot,0)=-u_D$ in $L^2(\Omega)$. The time-derivative
+integral denotes the action of the weak derivative on $v$.
+The temperature is recovered as $u=\mathring{u}+R\varphi$.
+
+\section{Existence and uniqueness}
+
+\noindent
+\fbox{\begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+\textbf{Remark.} If the weak formulation of an elliptic problem satisfies
+the hypotheses of the Lax--Milgram theorem, then the elliptic problem
+admits a unique weak solution.
+\end{minipage}}
+
+\end{document}
+
+% Original working notes, kept for the step-by-step revision.
+%==================================================================
+\section{Weak formulation}
+
+Multiply $\dfrac{\partial u}{\partial t} - \mu\Delta u = 0$ by a test function $v$ and integrate over $\Omega$:
+\[
+\int_\Omega \frac{\partial u}{\partial t}\, v(x)\dd x \;-\; \int_\Omega \mu\, \Delta u\, v \dd x = 0 .
+\]
+Integrating by parts the second term (Green's formula, $\int \nabla u\, v \to \int \dvg$):
+\[
+\int_\Omega \frac{\partial u}{\partial t}\, v(x)\dd x + a(u,v) = 0,
+\qquad a(u,v) = \int_\Omega \mu \nabla u\cdot\nabla v \dd x ,
+\]
+with
+\[
+V = H^1_{\GD}(\Omega) \subset H^1(\Omega),
+\]
+and the bilinear form satisfies
+\[
+a(u,u) \ge \alpha \norm{u}^2 \quad\text{(coercivity)},
+\qquad
+a(u,v) \le C \norm{u}\,\norm{v} \quad\text{(continuity)}.
+\]
+
+%==================================================================
+\section{Semi-discretization (in space)}
+
+Let $V_h \subset H^1_{\GD}(\Omega)$ be a finite-dimensional space with basis $\{\varphi_i\}_{i=1}^{N_h}$. We replace
+\[
+v \;\Rightarrow\; v_h, \qquad u \;\Rightarrow\; u_h,
+\qquad
+\boxed{\,u_h(x,t) = \sum_{i=1}^{N_h} u_i(t)\, \varphi_i(x)\,}
+\]
+The semi-discrete problem reads
+\[
+\int_\Omega \frac{\partial u_h}{\partial t}\, v_h(x)\dd x + a(u_h, v_h) = 0
+\qquad \forall\, v_h \in V_h ,
+\]
+that is
+\[
+\int_\Omega \frac{\partial}{\partial t}\Big(\sum_i u_i(t)\,\varphi_i(x)\Big)\, v_h(x)\dd x + a(u_h,v_h) = 0
+\;\;\Longrightarrow\;\;
+\sum_i \frac{\partial u_i(t)}{\partial t} \int_\Omega \varphi_i(x)\,\varphi_j(x)\dd x + \dots = 0 .
+\]
+Collecting the unknowns in the vector
+\[
+\mathbf{u}(t) =
+\begin{bmatrix}
+u_1(t)\\ u_2(t)\\ \vdots\\ u_{N_h}(t)
+\end{bmatrix},
+\]
+we obtain the system of ODEs
+\[
+\boxed{\,M \frac{\partial \mathbf{u}}{\partial t} + A\,\mathbf{u} = 0\,}
+\]
+($M$ mass matrix, $A$ stiffness matrix). The stationary part alone gives $A\mathbf{u} = 0$.
+
+\paragraph{Time discretization.} With a time step $\Delta t$ (explicit Euler):
+\[
+M\,\frac{\mathbf{u}^{n+1} - \mathbf{u}^{n}}{\Delta t} + A\,\mathbf{u}^{n} = 0 .
+\]
+
+%==================================================================
+\section{Remarks on the bilinear form}
+
+Coercivity: $a(u,u) \ge \alpha \norm{u}^2$.
+\[
+a(u,u) = \int_\Omega \mu\, \nabla u\cdot \nabla u
+\;\;\cancel{\;\to\; \mu\int_\Omega \Delta u\, u \;\overset{\text{CS}}{\to}\; \mu\,\norm{\Delta u}_{L^2(\Omega)} \norm{u}_{L^2(\Omega)}\;}
+\]
+\[
+\frac12 \int_\Omega (\nabla u)^2 .
+\]
+
+Starting again from
+\[
+\int_\Omega \frac{\partial u}{\partial t}\, v + \int_\Omega \mu\,\Delta u\, v ,
+\qquad
+\int_\Omega \nabla u\cdot\nabla v + \int_{\partial\Omega} \dots
+\]
+
+\paragraph{Integration by parts.} From the product rule
+\[
+\dvg(v\,\boldsymbol{\varphi}) = v\,\dvg(\boldsymbol{\varphi}) + \boldsymbol{\varphi}\cdot\nabla v ,
+\]
+and by the divergence theorem
+\[
+\int_{\partial\Omega} v\,\boldsymbol{\varphi}\cdot\mathbf{n}
+= \int_\Omega v\,\dvg(\boldsymbol{\varphi}) + \int_\Omega \boldsymbol{\varphi}\cdot\nabla v .
+\]
+For the term $\mu\Delta u$, recall
+\[
+\Delta u = \sum_i \frac{\partial^2 u}{\partial x_i^2} = \dvg(\nabla u) \qquad (= \nabla\cdot\nabla u).
+\]
+Choosing $\boldsymbol{\varphi} = \nabla u$:
+\[
+\boxed{\;
+-\int_\Omega \mu\, \dvg(\nabla u)\, v
+= \int_\Omega \mu\, \nabla u\cdot\nabla v
+- \int_{\partial\Omega} \mu\, v\,(\nabla u\cdot\mathbf{n}) \dd s
+\;}
+\]
+Hence
+\[
+\boxed{\;
+\int_\Omega \frac{\partial u}{\partial t}\, v
++ \int_\Omega \mu\,\nabla u\cdot\nabla v
+- \int_{\partial\Omega} \mu\,(\nabla u\cdot\mathbf{n})\, v = 0
+\;}
+\]
+
+%==================================================================
+\section{Weak problem $(P_W)$ and lifting}
+
+Splitting $\partial\Omega = \GD \cup \GN$:
+\[
+(P_W)\quad
+\begin{cases}
+\displaystyle
+\int_\Omega \frac{\partial u}{\partial t}\, v \dd x
++ \int_\Omega \mu\,\nabla u\cdot\nabla v
+- \underbrace{\int_{\GN} \mu\,(\nabla u\cdot\mathbf{n})\, v}_{=0}
+- \underbrace{\int_{\GD} \mu\,(\nabla u\cdot\mathbf{n})\, v}_{=0} = 0, \\[18pt]
+u = u_D \quad \text{on } \GD \times [0,T], \\[4pt]
+\mu \nabla u\cdot\mathbf{n} = 0 \quad \text{on } \GN \times [0,T] \qquad \Big(\mu \dfrac{\partial u}{\partial \mathbf{n}} = 0\Big), \\[8pt]
+u\big|_{t=0} = 0 \quad \text{in } \Omega \times \{0\}.
+\end{cases}
+\]
+We assume $v\big|_{\GD} = 0$.
+
+\paragraph{We have to lift.} Let
+\[
+R : \varphi \longmapsto R\varphi,
+\qquad
+\begin{cases}
+R\varphi \in H^1(\Omega),\\
+R\varphi\big|_{\GD} = u_D .
+\end{cases}
+\]
+Define
+\[
+\Uo = u - R\varphi ,
+\qquad
+\Uo\big|_{\GD} = u_D - u_D = 0,
+\qquad
+u = \Uo + R\varphi .
+\]
+The problem
+\[
+a(u,v) = F(v) \qquad \forall\, v \in H^1_{\GD}(\Omega)
+\]
+becomes
+\[
+a(\Uo + R\varphi, v) = F(v),
+\]
+i.e.\ find $\Uo \in H^1_{\GD}(\Omega)$ such that
+\[
+a(\Uo, v) = F(v) - a(R\varphi, v) \qquad \forall\, v \in H^1_{\GD}(\Omega).
+\]
+In our case ($F = 0$):
+\[
+\int_\Omega \frac{\partial u}{\partial t}\, v
++ \underbrace{\int_\Omega \mu\,\nabla u\cdot\nabla v}_{a(u,v)}
+= -\,a(R\varphi, v).
+\]
+
+%==================================================================
+\section{Lax--Milgram hypotheses (verifiable)}
+
+\begin{enumerate}
+\item $V$ is a Hilbert space.
+\item $V$ is equipped with a norm. % [nota: scritto "nm"/"norm" negli appunti]
+\item \textbf{Continuity / boundedness:} $\exists\, M > 0$ such that
+\[
+a(u,v) \le M \norm{u}_V \norm{v}_V .
+\]
+Indeed
+\[
+\int_\Omega \mu\,\nabla u\cdot\nabla v
+\le \max|\mu|\; \norm{\nabla u}_{L^2} \norm{\nabla v}_{L^2}
+\le \max|\mu|\; \norm{u}_{H^1} \norm{v}_{H^1},
+\]
+since
+\[
+\norm{v}_{H^1}^2 = \norm{v}_{L^2}^2 + \norm{\nabla v}_{L^2}^2 ,
+\qquad
+\norm{u + v} \le \norm{u} + \norm{v}.
+\]
+
+\item \textbf{Coercivity:}
+\[
+a(u,u) \ge \alpha \norm{u}_V^2 \qquad \text{(weak coercivity)}.
+\]
+\[
+\int_\Omega \mu\,|\nabla u|^2 = \mu\norm{\nabla u}_{L^2}^2 + \lambda \norm{u}_{L^2}^2
+\ge \min(\mu,\lambda)\Big(\norm{\nabla u}_{L^2}^2 + \norm{u}_{L^2}^2\Big)
+\ge \min(\mu,\lambda)\Big(\frac{2}{C}\norm{u}_{L^2}^2\Big),
+\]
+using the Poincaré inequality
+\[
+\norm{u}_{L^2}^2 \le C\, \norm{\nabla u}_{L^2}^2 .
+\]
+Moreover
+\[
+\sqrt{\norm{\nabla u}_{L^2}^2 + \norm{u}_{L^2}^2} = \norm{u}_{H^1},
+\qquad
+(a+b)^2 \ge a^2 + b^2 .
+\]
+
+\item \textbf{Continuity of $F$:} $F(v) \le M \norm{v}_{H^1}$.
+\[
+-\,a(R\varphi, v)
+\le \left| \int_\Omega \mu\,\nabla R\varphi\cdot\nabla v \right|
+\overset{\text{CS}}{\le} M\, \norm{R\varphi}_V \norm{v}_V
+\le M\, C_2\, \norm{\varphi}_{H^{1/2}(\GD)} \norm{v}_V ,
+\]
+since the lifting is bounded:
+\[
+\norm{R\varphi}_V \le C_2\, \norm{\varphi}_{H^{1/2}(\GD)} .
+\]
+\end{enumerate}
