@@ -1,0 +1,35 @@
+\section{Numerical discretization}
+\label{sec:numerical-discretization}
+
+\subsection{Semi-discrete formulation}
+\label{subsec:semi-discrete}
+\todo[inline]{Galerkin problem: choose $V_h\subset V$; for each $t$ find $u_h(t)\in V_h$ such that \dots\ for all
+$v_h\in V_h$, with initial datum $u_{0h}$ (approximation of $u(0)=-u_D$ in $V_h$).}
+\todo[inline]{Choice of $V_h$: finite elements of degree $r$ on a tetrahedral mesh of $\Omega$, vanishing on $\Gamma_D$.}
+\todo[inline]{Algebraic form: expand $u_h$ in the basis $\{\varphi_j\}$, define $M$ and $A$, obtain
+$M\dot{\mathbf{u}}+A\mathbf{u}=\mathbf{F}$; say what $\mathbf{F}$ is for this problem.}
+\todo[inline]{Well-posedness of the discrete problem: continuity and coercivity are inherited since $V_h\subset V$.}
+
+\subsection{Time discretization: the $\theta$-method}
+\label{subsec:theta-method}
+\todo[inline]{Fully discrete scheme; linear system at each step with matrix $\frac{M}{\Delta t}+\theta A$ and its right-hand side.}
+\todo[inline]{Particular cases: forward Euler ($\theta=0$), backward Euler ($\theta=1$), Crank--Nicolson ($\theta=\tfrac12$);
+explicit vs implicit; mass lumping for $\theta=0$; $K$ constant in time (factorize / assemble once).}
+\todo[inline]{Choice of $\theta$ used in the project, with justification (stability, order, initial/boundary mismatch at $t=0$).}
+
+\subsection{Stability analysis}
+\label{subsec:stability}
+\todo[inline]{Energy (a priori) estimate for the semi-discrete problem ($f=0$), test with $v_h=u_h(t)$.}
+\todo[inline]{Backward Euler: energy method with $v_h=u_h^{k+1}$,
+$\|u_h^{k+1}\|_{L^2}\le(1+2\alpha\Delta t)^{-1/2}\|u_h^k\|_{L^2}$: unconditionally stable
+(include the proof if the project uses backward Euler).}
+\todo[inline]{General $\theta$: modal/eigenvalue argument, amplification factor
+$\frac{1-(1-\theta)\lambda_h\Delta t}{1+\theta\lambda_h\Delta t}$; unconditional for $\theta\ge\tfrac12$,
+$\Delta t\le C(\theta)h^2$ for $\theta<\tfrac12$ (needs $a$ symmetric).}
+
+\subsection{Convergence}
+\label{subsec:convergence}
+\todo[inline]{State the convergence theorem:
+$\|u(t^n)-u_h^n\|^2_{L^2}\le C(\Delta t^{p(\theta)}+h^{2r})$, $p=2$ for $\theta\ne\tfrac12$, $p=4$ for $\theta=\tfrac12$;
+rates $O(\Delta t+h^r)$ and $O(\Delta t^2+h^r)$.}
+\todo[inline]{Remark on the regularity assumptions for this problem ($u(0)=-u_D$ vs.\ $u=0$ on $\Gamma_D$ at $t=0$).}

@@ -1,0 +1,204 @@
+\section{Mathematical model}
+\label{sec:mathematical-model}
+
+\subsection{Strong formulation}
+\label{subsec:strong-form}
+
+Let $\Omega=(0,1)^3$, with bottom face $\GD=\{\vect{x}\in\partial\Omega : x_3=0\}$ and
+$\GN=\partial\Omega\setminus\GD$. The temperature $u=u(\vect{x},t)$ satisfies
+\begin{equation}
+\label{eq:strong-form}
+\begin{cases}
+\dfrac{\partial u}{\partial t}-\mu\,\Delta u = 0 & \text{in }\Omega\times(0,T],\\[1ex]
+u = u_D & \text{on }\GD\times(0,T],\\[0.5ex]
+\mu\nabla u\cdot\vect{n} = 0 & \text{on }\GN\times(0,T],\\[0.5ex]
+u = 0 & \text{in }\Omega\times\{0\},
+\end{cases}
+\end{equation}
+where $\mu>0$ is the (constant) thermal diffusivity and $u_D>0$ is the temperature imposed on $\GD$.
+Problem~\eqref{eq:strong-form} is a parabolic equation.
+
+\subsection{Functional setting}
+\label{subsec:functional-setting}
+
+We multiply the first equation of~\eqref{eq:strong-form} by a test function $v$ and integrate over $\Omega$:
+\begin{equation}
+\label{eq:weak-step1}
+\int_\Omega \frac{\partial u}{\partial t}\,v\dd\Omega-\int_\Omega \mu\,\Delta u\,v\dd\Omega = 0 .
+\end{equation}
+To integrate the second term by parts we recall that $\Delta u=\operatorname{div}(\nabla u)$, the identity
+\begin{equation*}
+\operatorname{div}(v\,\vect{q}) = v\operatorname{div}\vect{q}+\nabla v\cdot\vect{q},
+\end{equation*}
+and the divergence theorem $\int_\Omega\operatorname{div}\vect{q}\dd\Omega=\int_{\partial\Omega}\vect{q}\cdot\vect{n}\dd\gamma$.
+With $\vect{q}=\mu\nabla u$ we obtain
+\begin{equation}
+\label{eq:ibp}
+-\int_\Omega \operatorname{div}(\mu\nabla u)\,v\dd\Omega
+= \int_\Omega \mu\nabla u\cdot\nabla v\dd\Omega
+- \int_{\GN} v\,\mu\nabla u\cdot\vect{n}\dd\gamma
+- \int_{\GD} v\,\mu\nabla u\cdot\vect{n}\dd\gamma .
+\end{equation}
+The integral on $\GN$ vanishes because of the Neumann condition $\mu\nabla u\cdot\vect{n}=0$.
+The integral on $\GD$ vanishes if we choose test functions that vanish on $\GD$, i.e.\ we take
+\begin{equation}
+\label{eq:V}
+V=\HoD=\{v\in\Ho : v|_{\GD}=0\}.
+\end{equation}
+
+\subsection{Weak formulation}
+\label{subsec:weak-form}
+
+Defining the bilinear form
+\begin{equation}
+\label{eq:a}
+a(u,v)=\int_\Omega \mu\nabla u\cdot\nabla v\dd\Omega ,
+\end{equation}
+problem~\eqref{eq:strong-form} becomes: for each $t\in(0,T]$, find $u(t)$ such that
+\begin{equation}
+\label{eq:weak-nonhom}
+\begin{cases}
+\displaystyle\int_\Omega \frac{\partial u}{\partial t}\,v\dd\Omega + a(u,v) = 0 & \forall v\in V,\\[1.5ex]
+u = u_D & \text{on }\GD\times(0,T],\\[0.5ex]
+u = 0 & \text{in }\Omega\times\{0\}.
+\end{cases}
+\end{equation}
+Since $u_D\neq0$, the solution $u$ does not belong to $V$, while the test functions do.
+We therefore introduce a lifting of the Dirichlet datum, so that the unknown and the test functions
+live in the same space $V$.
+
+\paragraph{Lifting.}
+Let $R_\varphi\in\Ho$ be a lifting of the boundary datum $\varphi=u_D$, i.e.\ $R_\varphi|_{\GD}=\varphi$, and write
+\begin{equation}
+\label{eq:lifting}
+u=\mathring{u}+R_\varphi,\qquad \mathring{u}|_{\GD}=0 .
+\end{equation}
+Since $u_D$ does not depend on time, $R_\varphi$ does not depend on time either, hence
+$\dfrac{\partial R_\varphi}{\partial t}=0$ and $\dfrac{\partial u}{\partial t}=\dfrac{\partial\mathring{u}}{\partial t}$.
+Substituting~\eqref{eq:lifting} into~\eqref{eq:weak-nonhom} and using the bilinearity of $a(\cdot,\cdot)$, the weak
+formulation reads: for each $t\in(0,T]$, find $\mathring{u}(t)\in V$ such that
+\begin{equation}
+\label{eq:weak-form}
+\begin{cases}
+\displaystyle\int_\Omega \frac{\partial \mathring{u}}{\partial t}\,v\dd\Omega + a(\mathring{u},v) = -a(R_\varphi,v) & \forall v\in V,\\[1.5ex]
+\mathring{u} = -R_\varphi & \text{in }\Omega\times\{0\},
+\end{cases}
+\end{equation}
+with $V=\HoD$. The initial condition follows from~\eqref{eq:lifting} evaluated at $t=0$:
+$\mathring{u}(\vect{x},0)=u(\vect{x},0)-R_\varphi(\vect{x})=-R_\varphi(\vect{x})$ for all $\vect{x}\in\Omega$,
+since $u(\vect{x},0)=0$.
+
+\begin{remark}[Choice of the lifting]
+\label{rem:constant-lifting}
+Since $u_D$ is constant, we can choose the constant lifting $R_\varphi\equiv u_D$ in $\Omega$, which satisfies
+$R_\varphi|_{\GD}=u_D$. Then $\nabla R_\varphi=\vect{0}$, hence $a(R_\varphi,v)=0$ for all $v\in V$, and
+problem~\eqref{eq:weak-form} reduces to: find $\mathring{u}(t)\in V$ such that
+\begin{equation}
+\label{eq:weak-form-const}
+\begin{cases}
+\displaystyle\int_\Omega \frac{\partial \mathring{u}}{\partial t}\,v\dd\Omega + a(\mathring{u},v) = 0 & \forall v\in V,\\[1.5ex]
+\mathring{u} = -u_D & \text{in }\Omega\times\{0\}.
+\end{cases}
+\end{equation}
+\end{remark}
+
+\paragraph{Notation.}
+To lighten the notation, from now on we denote the unknown $\mathring{u}$ simply by $u$. The full temperature
+is recovered as $u+R_\varphi=u+u_D$.
+% NOTE: \varphi = u_D (slides notation for the Dirichlet datum, 02-parabolic.pdf slide 6).
+
+\subsection{Well-posedness}
+\label{subsec:well-posedness}
+
+We now want to understand whether the weak problem admits a solution, and whether it is unique.
+
+\begin{remark}[Lax--Milgram lemma]
+\label{rem:lax-milgram}
+Assume that
+\begin{enumerate}
+  \item there exists a norm $\norm{\cdot}_V : V\to\R$;
+  \item $V$ is a Hilbert space, with scalar product $(\cdot,\cdot)_V : V\times V\to\R$;
+  \item $a(\cdot,\cdot)$ is coercive: $\exists\,\alpha>0 : a(v,v)\ge\alpha\norm{v}_V^2$ for all $v\in V$;
+  \item $a(\cdot,\cdot)$ is continuous (bounded): $\exists\,M>0 : \abs{a(u,v)}\le M\norm{u}_V\norm{v}_V$ for all $u,v\in V$;
+  \item $F$ is continuous: $\exists\,K>0 : \abs{F(v)}\le K\norm{v}_V$ for all $v\in V$.
+\end{enumerate}
+Then the weak problem admits a unique solution.
+\end{remark}
+For the parabolic problem an analogous result holds, with a different proof: under the same hypotheses,
+with coercivity replaced by weak coercivity (\cref{def:weak-coercivity}), the weak problem admits a
+unique solution. We therefore verify these hypotheses for our problem.
+
+\begin{definition}[Weak coercivity]
+\label{def:weak-coercivity}
+The bilinear form $a(\cdot,\cdot)$ is weakly coercive if
+\begin{equation}
+\label{eq:weak-coercivity}
+\exists\,\alpha>0,\ \exists\,\lambda>0 :\quad a(v,v)+\lambda\norm{v}_{\Lt}^2\ge\alpha\norm{v}_V^2\qquad\forall v\in V .
+\end{equation}
+\end{definition}
+% CHECK: the slides write \exists \lambda \ge 0 (lambda = 0 gives standard coercivity).
+
+\paragraph{$V$ is a Hilbert space.}
+$V=\HoD$ is a Hilbert space, since it is a closed subspace of the Hilbert space $\Ho$.
+We recall that
+\begin{equation*}
+(u,v)_{\Lt}=\int_\Omega u\,v\dd\Omega,\qquad
+\norm{u}_{\Lt}=\Big(\int_\Omega u^2\dd\Omega\Big)^{1/2},\qquad
+v\in\Lt\iff\int_\Omega v^2\dd\Omega<\infty,
+\end{equation*}
+and we define
+\begin{equation*}
+(u,v)_V=(u,v)_{\Ho}=\int_\Omega u\,v\dd\Omega+\int_\Omega\nabla u\cdot\nabla v\dd\Omega,\qquad
+\norm{u}_{\Ho}=\Big(\int_\Omega u^2\dd\Omega+\int_\Omega\abs{\nabla u}^2\dd\Omega\Big)^{1/2},
+\end{equation*}
+together with the seminorm $\abs{u}_{\Ho}=\norm{\nabla u}_{\Lt}$.
+Hence hypotheses 1) and 2) are verified.
+
+\paragraph{Weak coercivity of $a(\cdot,\cdot)$.}
+We want to verify that
+\begin{equation*}
+\exists\,\alpha>0,\ \exists\,\lambda>0 :\quad a(v,v)+\lambda\norm{v}_{\Lt}^2\ge\alpha\norm{v}_V^2\qquad\forall v\in V .
+\end{equation*}
+For every $v\in V$ we have
+\begin{align*}
+a(v,v)+\lambda\norm{v}_{\Lt}^2
+&=\int_\Omega\mu\abs{\nabla v}^2\dd\Omega+\lambda\norm{v}_{\Lt}^2\\
+&=\mu\norm{\nabla v}_{\Lt}^2+\lambda\norm{v}_{\Lt}^2\\
+&\ge\min(\mu,\lambda)\big(\norm{\nabla v}_{\Lt}^2+\norm{v}_{\Lt}^2\big)\\
+&=\min(\mu,\lambda)\norm{v}_V^2 ,
+\end{align*}
+where in the last step we used $\norm{v}_V^2=\norm{v}_{\Lt}^2+\norm{\nabla v}_{\Lt}^2$.
+Therefore $a(\cdot,\cdot)$ is weakly coercive with
+\begin{equation*}
+\alpha=\min(\mu,\lambda)>0,
+\end{equation*}
+since $\mu>0$ and we choose $\lambda>0$.
+
+\paragraph{Continuity of $a(\cdot,\cdot)$.}
+We want to verify that
+\begin{equation*}
+\exists\,M>0 :\quad \abs{a(u,v)}\le M\norm{u}_V\norm{v}_V\qquad\forall u,v\in V .
+\end{equation*}
+For every $u,v\in V$, by the Cauchy--Schwarz inequality,
+\begin{align*}
+\abs{a(u,v)}
+&=\abs{\int_\Omega\mu\nabla u\cdot\nabla v\dd\Omega}
+=\mu\,\abs{(\nabla u,\nabla v)_{\Lt}}\\
+&\le\max\abs{\mu}\,\norm{\nabla u}_{\Lt}\norm{\nabla v}_{\Lt}\\
+&\le\max\abs{\mu}\,\norm{u}_V\norm{v}_V ,
+\end{align*}
+where in the last step we used $\norm{\nabla v}_{\Lt}\le\norm{v}_V$. Hence $a(\cdot,\cdot)$ is continuous with
+$M=\max\abs{\mu}=\mu$.
+% NOTE: on the photo the constant is written K in the statement and M after "exists"; I used M for a(.,.)
+% and K for F, as agreed.
+
+\paragraph{Continuity of $F$.}
+We want to verify that
+\begin{equation*}
+\exists\,K>0 :\quad \abs{F(v)}\le K\norm{v}_V\qquad\forall v\in V .
+\end{equation*}
+With the constant lifting of \cref{rem:constant-lifting}, $F(v)=-a(R_\varphi,v)=0$, hence
+\begin{equation*}
+\abs{F(v)}=0\le\norm{v}_V\qquad\forall v\in V ,
+\end{equation*}
+and $F$ is continuous (with, e.g., $K=1$).
