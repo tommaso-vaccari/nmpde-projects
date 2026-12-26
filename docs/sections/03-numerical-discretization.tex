@@ -3,18 +3,84 @@
 
 \subsection{Semi-discrete formulation}
 \label{subsec:semi-discrete}
-\todo[inline]{Galerkin problem: choose $V_h\subset V$; for each $t$ find $u_h(t)\in V_h$ such that \dots\ for all
-$v_h\in V_h$, with initial datum $u_{0h}$ (approximation of $u(0)=-u_D$ in $V_h$).}
-\todo[inline]{Choice of $V_h$: finite elements of degree $r$ on a tetrahedral mesh of $\Omega$, vanishing on $\Gamma_D$.}
-\todo[inline]{Algebraic form: expand $u_h$ in the basis $\{\varphi_j\}$, define $M$ and $A$, obtain
-$M\dot{\mathbf{u}}+A\mathbf{u}=\mathbf{F}$; say what $\mathbf{F}$ is for this problem.}
-\todo[inline]{Well-posedness of the discrete problem: continuity and coercivity are inherited since $V_h\subset V$.}
+
+We start from the weak formulation~\eqref{eq:weak-form-const}, obtained with the constant lifting
+$R_\varphi\equiv u_D$ (\cref{rem:constant-lifting}): with $V=\HoD$, for all $t\in(0,T]$, find $u(t)\in V$ such that
+$u(0)=-u_D$ and
+\begin{equation*}
+\int_\Omega \frac{\partial u}{\partial t}\,v\dd\Omega
++ \underbrace{\int_\Omega \mu\,\nabla u\cdot\nabla v\dd\Omega}_{a(u,v)}
+= \underbrace{\vphantom{\int_\Omega}0}_{F(v)}
+\qquad\text{for all } v\in V .
+\end{equation*}
+Let us now introduce a tetrahedral mesh $\mathcal{T}_h$ over the domain $\Omega=(0,1)^3$, and let
+$V_h=V\cap X_h^r(\Omega)$ be the associated finite element space of degree $r$, i.e.\ the continuous piecewise
+polynomials of degree $r$ that vanish on $\GD$. We obtain the semi-discrete formulation by looking for
+$u_h(t)\in V_h$ and testing against functions $v_h\in V_h$: for all $t\in(0,T]$, find $u_h(t)\in V_h$ such that
+$u_h(0)=u_{0,h}$ and
+\begin{equation}
+\label{eq:semi-discrete}
+\int_\Omega \frac{\partial u_h}{\partial t}\,v_h\dd\Omega + a(u_h,v_h) = 0
+\qquad\text{for all } v_h\in V_h .
+\end{equation}
+In the above, $u_{0,h}\in V_h$ is an approximation of the initial datum $-u_D$.
+The temperature is then approximated by $u_h+u_D$.
+
+Introducing the basis functions $\{\varphi_i\}_{i=1}^{N_h}$ of the space $V_h$, the semi-discrete
+formulation~\eqref{eq:semi-discrete} can be rewritten as the following system of ordinary differential
+equations (ODEs):
+\begin{equation}
+\label{eq:semi-discrete-ode}
+\begin{cases}
+M\dfrac{\dd\vect{u}}{\dd t}+A\vect{u}(t)=\vect{0} & \text{for } t\in(0,T],\\[1.5ex]
+\vect{u}(0)=\vect{u}_0 ,
+\end{cases}
+\end{equation}
+where
+\begin{itemize}
+  \item $\vect{u}(t)=\big(U_1(t),U_2(t),\dots,U_{N_h}(t)\big)^T$ is the vector of the time-dependent control
+        variables, so that $u_h(\vect{x},t)=\sum_{j=1}^{N_h}U_j(t)\,\varphi_j(\vect{x})$;
+  \item $M$ is the mass matrix, whose entries are $M_{ij}=\displaystyle\int_\Omega \varphi_i\,\varphi_j\dd\Omega$;
+  \item $A$ is the matrix associated to the bilinear form $a(u,v)$ (also known as \emph{stiffness matrix}),
+        whose entries are $A_{ij}=\displaystyle\int_\Omega \mu\,\nabla\varphi_i\cdot\nabla\varphi_j\dd\Omega$;
+  \item the right-hand side is zero: the heat equation has no source term ($f=0$), and with the constant lifting
+        $F(v)=-a(R_\varphi,v)=0$ for all $v\in V$, so the vector associated to $F$ vanishes;
+  \item $\vect{u}_0$ is the vector of the control variables for $u_{0,h}$.
+\end{itemize}
+Since $\mu$ is constant and $V_h$ does not depend on time, $M$ and $A$ are constant in time and can be
+assembled once.
+Since $V_h\subset V$, the continuity and weak coercivity of $a(\cdot,\cdot)$ and the continuity of $F$
+(\cref{subsec:well-posedness}) are inherited by the discrete problem, which is therefore well posed.
 
 \subsection{Time discretization: the $\theta$-method}
 \label{subsec:theta-method}
-\todo[inline]{Fully discrete scheme; linear system at each step with matrix $\frac{M}{\Delta t}+\theta A$ and its right-hand side.}
-\todo[inline]{Particular cases: forward Euler ($\theta=0$), backward Euler ($\theta=1$), Crank--Nicolson ($\theta=\tfrac12$);
-explicit vs implicit; mass lumping for $\theta=0$; $K$ constant in time (factorize / assemble once).}
+Let us introduce a partition of the time interval $[0,T]$ into $N_T$ sub-intervals $(t^n,t^{n+1}]$ of width
+$\Delta t=T/N_T$, with $n=0,1,\dots,N_T-1$, $t^0=0$ and $t^{N_T}=T$. We denote with a superscript $n$ the
+approximation of the solution at the discrete time $t^n$, i.e.\ $\vect{u}^n\approx\vect{u}(t^n)$.
+Let $\theta\in[0,1]$ be the parameter of the $\theta$-method. Applied to the system of
+ODEs~\eqref{eq:semi-discrete-ode}, whose right-hand side is zero, the fully discrete formulation is the following:
+\begin{equation}
+\label{eq:theta-method}
+\begin{cases}
+M\dfrac{\vect{u}^{n+1}-\vect{u}^n}{\Delta t}+\theta A\vect{u}^{n+1}+(1-\theta)A\vect{u}^n=\vect{0}
+& n=0,1,\dots,N_T-1,\\[1.5ex]
+\vect{u}^0=\vect{u}_0 ,
+\end{cases}
+\end{equation}
+which can be rewritten as
+\begin{equation}
+\label{eq:theta-method-system}
+\begin{cases}
+\left(\dfrac{M}{\Delta t}+\theta A\right)\vect{u}^{n+1}
+=\left(\dfrac{M}{\Delta t}-(1-\theta)A\right)\vect{u}^n
+& n=0,1,\dots,N_T-1,\\[1.5ex]
+\vect{u}^0=\vect{u}_0 .
+\end{cases}
+\end{equation}
+Hence at each time step we solve a linear system whose matrix $\frac{M}{\Delta t}+\theta A$ does not depend on $n$,
+since $M$ and $A$ are constant in time and $\Delta t$ is fixed.
+For $\theta=0$, the method falls back to the explicit (or forward) Euler method. For $\theta=1$, the method is the
+implicit (or backward) Euler method. For $\theta=\tfrac12$, the method is known as the Crank--Nicolson method.
 \todo[inline]{Choice of $\theta$ used in the project, with justification (stability, order, initial/boundary mismatch at $t=0$).}
 
 \subsection{Stability analysis}
